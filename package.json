@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "diff": "git status --short --untracked-files=all > \"%USERPROFILE%\\Desktop\\stockflow-changes.txt\" && git diff HEAD >> \"%USERPROFILE%\\Desktop\\stockflow-changes.txt\""
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
