@@ -1,3 +1,4 @@
+
 # Environment variables
 .env
 .env.*
@@ -5,18 +6,40 @@
 
 # Dependencies
 node_modules/
+.pnp
+.pnp.*
 
 # Next.js
 .next/
 out/
+next-env.d.ts
 
 # Build files
 dist/
 build/
+coverage/
 
 # Logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# OS files
+# TypeScript
+*.tsbuildinfo
+
+# Deployment
+.vercel/
+
+# Miscellaneous
 .DS_Store
 Thumbs.db
+*.pem
+
+/generated/prisma
+
+
+# AI coding assistant configurations
+.agents/
+.claude/
+.windsurf/
