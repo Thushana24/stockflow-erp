@@ -1,6 +1,9 @@
 {
   "js/ts.tsdk.path": "node_modules\\typescript\\lib",
   "prisma.pinToPrisma6": false,
-  "WillLuke.nextjs.addTypesOnSave": true,
-  "WillLuke.nextjs.hasPrompted": true
+  "WillLuke.nextjs.addTypesOnSave": false,
+  "WillLuke.nextjs.hasPrompted": true,
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnPaste": true
 }
