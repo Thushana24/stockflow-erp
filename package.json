@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "diff": "git status --short --untracked-files=all > \"%USERPROFILE%\\Desktop\\stockflow-changes.txt\" && git diff HEAD >> \"%USERPROFILE%\\Desktop\\stockflow-changes.txt\"",
-    "db:test": "tsx --env-file=.env src/lib/db-test.ts"
+    "db:test": "tsx --env-file=.env src/lib/db-test.ts",
+    "test": "vitest",
+    "test:run": "vitest run"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -21,7 +23,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20.19.43",
+    "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -31,6 +33,12 @@
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
   }
 }

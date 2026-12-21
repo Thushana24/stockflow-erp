@@ -43,3 +43,6 @@ Thumbs.db
 .agents/
 .claude/
 .windsurf/
+
+# Vitest reports and artifacts
+.vitest/
