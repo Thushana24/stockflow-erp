@@ -1,11 +1,15 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { Prisma } from "../../../generated/prisma/client";
 import { z } from "zod";
-
 import { AppError } from "./app-error";
 import { handleApiError } from "./handle-api-error";
+import { logger } from "../logger";
 
 describe("handleApiError", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   test("should handle AppError correctly", async () => {
     const error = new AppError(404, "organization-not-found", "Organization not found.");
 
@@ -79,12 +83,16 @@ describe("handleApiError", () => {
     });
   });
 
-  test("should handle unexpected errors correctly", async () => {
-    const error = new Error("Database password is incorrect");
+  test("should log unexpected errors and return a safe response", async () => {
+    const error = new Error("Database connection failed");
+
+    const loggerSpy = vi.spyOn(logger, "error");
 
     const response = handleApiError(error);
 
     expect(response.status).toBe(500);
+
+    expect(loggerSpy).toHaveBeenCalledWith({ err: error }, "Unhandled API error");
 
     const body = await response.json();
 
@@ -95,5 +103,7 @@ describe("handleApiError", () => {
         message: "An unexpected error occurred.",
       },
     });
+
+    expect(JSON.stringify(body)).not.toContain(error.message);
   });
 });

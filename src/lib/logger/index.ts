@@ -23,10 +23,27 @@ const sensitiveKeys = new Set([
   "x-api-key",
 ]);
 
+function redactSensitiveText(value: string): string {
+  return value
+    .replace(
+      /(\b(?:password|passwd|pwd|client[_-]?secret|access[_-]?token|refresh[_-]?token|api[_-]?key|private[_-]?key|jwt|secret)\s*[=:]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
+      `$1${CENSOR}`,
+    )
+    .replace(/(\bBearer\s+)[A-Za-z0-9._~+/-]+=*/gi, `$1${CENSOR}`);
+}
+
 function redactLine(line: string): string {
-  const clean = JSON.parse(line, (key, value) =>
-    sensitiveKeys.has(key.toLowerCase()) ? CENSOR : value,
-  );
+  const clean = JSON.parse(line, (key, value) => {
+    if (sensitiveKeys.has(key.toLowerCase())) {
+      return CENSOR;
+    }
+
+    if (typeof value === "string") {
+      return redactSensitiveText(value);
+    }
+
+    return value;
+  });
 
   return JSON.stringify(clean) + "\n";
 }

@@ -3,6 +3,31 @@ import { Writable } from "node:stream";
 import { createLogger } from "./index";
 
 describe("Logger", () => {
+  test("should redact secrets inside Error messages and stack traces", () => {
+    let output = "";
+
+    const stream = new Writable({
+      write(chunk, encoding, callback) {
+        output += chunk.toString();
+        callback();
+      },
+    });
+
+    const logger = createLogger(stream);
+
+    const error = new Error("Database connection failed: password=secret123");
+
+    logger.error({ err: error }, "Database operation failed");
+
+    const log = JSON.parse(output);
+
+    expect(log.err.message).toContain("password=[REDACTED]");
+    expect(log.err.message).not.toContain("secret123");
+
+    expect(log.err.stack).toContain("password=[REDACTED]");
+    expect(log.err.stack).not.toContain("secret123");
+  });
+
   test("should redact password fields", () => {
     let output = "";
 
@@ -289,5 +314,83 @@ describe("Logger", () => {
     expect(log.username).toBeNull();
     expect(log.roles).toEqual(["ADMIN", "MANAGER", "STAFF"]);
     expect(log.active).toBe(true);
+  });
+
+  test("should redact different credential formats in error messages", () => {
+    let output = "";
+
+    const stream = new Writable({
+      write(chunk, encoding, callback) {
+        output += chunk.toString();
+        callback();
+      },
+    });
+
+    const logger = createLogger(stream);
+
+    const error = new Error(
+      [
+        "password=secret123",
+        'password: "my secret password"',
+        "client_secret=client123",
+        "access_token=access123",
+        "api-key=key123",
+        "private_key=private123",
+        "jwt=jwt123",
+      ].join(", "),
+    );
+
+    logger.error({ err: error }, "Credential format test");
+
+    const log = JSON.parse(output);
+    const message = log.err.message;
+
+    expect(message).not.toContain("secret123");
+    expect(message).not.toContain("my secret password");
+    expect(message).not.toContain("client123");
+    expect(message).not.toContain("access123");
+    expect(message).not.toContain("key123");
+    expect(message).not.toContain("private123");
+    expect(message).not.toContain("jwt123");
+  });
+  test("should redact Bearer tokens in log messages", () => {
+    let output = "";
+
+    const stream = new Writable({
+      write(chunk, encoding, callback) {
+        output += chunk.toString();
+        callback();
+      },
+    });
+
+    const logger = createLogger(stream);
+
+    const token = "abc.def-123_456";
+
+    logger.info(`Request received with Authorization: Bearer ${token}`);
+
+    const log = JSON.parse(output);
+
+    expect(log.msg).toContain("Bearer [REDACTED]");
+    expect(log.msg).not.toContain(token);
+  });
+
+  test("should preserve ordinary log messages", () => {
+    let output = "";
+
+    const stream = new Writable({
+      write(chunk, encoding, callback) {
+        output += chunk.toString();
+        callback();
+      },
+    });
+
+    const logger = createLogger(stream);
+
+    logger.info("User signed in successfully");
+
+    const log = JSON.parse(output);
+
+    expect(log.msg).toBe("User signed in successfully");
   });
 });

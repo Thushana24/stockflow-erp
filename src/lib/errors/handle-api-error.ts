@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-
 import { AppError } from "./app-error";
 import { handlePrismaError } from "./prisma-errors";
 import { handleZodError } from "./zod-errors";
+import { logger } from "../logger";
 
 type ApiErrorResponse = {
   success: false;
@@ -66,6 +66,8 @@ export function handleApiError(error: unknown): NextResponse<ApiErrorResponse> {
       },
     );
   }
+
+  logger.error({ err: error }, "Unhandled API error");
 
   return NextResponse.json(
     {
