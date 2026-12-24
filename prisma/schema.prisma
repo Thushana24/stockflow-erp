@@ -41,10 +41,11 @@ model Organization {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  memberships Membership[]
-  warehouses  Warehouse[]
-  categories  Category[]
-  products    Product[]
+  memberships       Membership[]
+  warehouses        Warehouse[]
+  categories        Category[]
+  products          Product[]
+  inventoryBalances InventoryBalance[]
 
   @@map("organizations")
 }
@@ -92,6 +93,8 @@ model Warehouse {
   createdAt DateTime @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  inventoryBalances InventoryBalance[]
 
   @@unique([organizationId, code])
   @@unique([organizationId, id])
@@ -157,11 +160,13 @@ model Product {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  organization Organization @relation(fields: [organizationId],references: [id],onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  category Category @relation(fields: [organizationId, categoryId],references:[organizationId, id],onDelete: Restrict)
+  category Category @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: Restrict)
 
-  unit UnitOfMeasurement @relation(fields: [unitId],references: [id],onDelete: Restrict)
+  unit UnitOfMeasurement @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  inventoryBalances InventoryBalance[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, sku])
@@ -170,4 +175,26 @@ model Product {
   @@index([organizationId, name])
   @@index([unitId])
   @@map("products")
+}
+
+model InventoryBalance {
+  id             String @id @default(uuid()) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  warehouseId    String @map("warehouse_id") @db.Uuid
+  productId      String @map("product_id") @db.Uuid
+
+  quantityOnHand   Decimal @default(0) @map("on_hand_qty") @db.Decimal(14, 3)
+  quantityReserved Decimal @default(0) @map("reserved_qty") @db.Decimal(14, 3)
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  warehouse Warehouse @relation(fields: [organizationId, warehouseId], references: [organizationId, id], onDelete: Cascade)
+
+  product Product @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, id])
+  @@unique([warehouseId, productId])
+  @@map("inventory_balances")
 }
