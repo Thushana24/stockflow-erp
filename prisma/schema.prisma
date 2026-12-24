@@ -29,6 +29,17 @@ enum MeasurementType {
   AREA
 }
 
+enum StockMovementType {
+  PURCHASE_RECEIPT
+  SALE_ISSUE
+  STOCK_ADJUSTMENT_IN
+  STOCK_ADJUSTMENT_OUT
+  TRANSFER_IN
+  TRANSFER_OUT
+  SALES_RETURN
+  PURCHASE_RETURN
+}
+
 model Organization {
   id       String  @id @default(uuid()) @db.Uuid
   name     String  @db.VarChar(255)
@@ -46,6 +57,7 @@ model Organization {
   categories        Category[]
   products          Product[]
   inventoryBalances InventoryBalance[]
+  stockMovements    StockMovement[]
 
   @@map("organizations")
 }
@@ -70,6 +82,7 @@ model Membership {
   userId         String           @map("user_id") @db.Uuid
   organizationId String           @map("organization_id") @db.Uuid
   role           OrganizationRole @default(ACCOUNTANT)
+  isActive       Boolean          @default(true) @map("is_active")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -77,7 +90,10 @@ model Membership {
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  stockMovements StockMovement[]
+
   @@unique([userId, organizationId])
+  @@unique([organizationId, id])
   @@index([organizationId])
   @@map("memberships")
 }
@@ -95,6 +111,7 @@ model Warehouse {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   inventoryBalances InventoryBalance[]
+  stockMovements    StockMovement[]
 
   @@unique([organizationId, code])
   @@unique([organizationId, id])
@@ -167,6 +184,7 @@ model Product {
   unit UnitOfMeasurement @relation(fields: [unitId], references: [id], onDelete: Restrict)
 
   inventoryBalances InventoryBalance[]
+  stockMovements    StockMovement[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, sku])
@@ -197,4 +215,46 @@ model InventoryBalance {
   @@unique([organizationId, id])
   @@unique([warehouseId, productId])
   @@map("inventory_balances")
+}
+
+model StockMovement {
+  id             String @id @default(uuid()) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  productId      String @map("product_id") @db.Uuid
+  warehouseId    String @map("warehouse_id") @db.Uuid
+  membershipId   String @map("membership_id") @db.Uuid
+
+  movementType StockMovementType @map("movement_type")
+  quantity     Decimal           @db.Decimal(14, 3)
+
+  notes String? @db.Text
+
+  referenceType String? @map("reference_type") @db.VarChar(50)
+  referenceId   String? @map("reference_id") @db.Uuid
+
+  reversalOfId String? @map("reversal_of_id") @db.Uuid
+
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  product Product @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict)
+
+  warehouse Warehouse @relation(fields: [organizationId, warehouseId], references: [organizationId, id], onDelete: Restrict)
+
+  membership Membership @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Restrict)
+
+  reversalOf StockMovement? @relation("StockMovementReversal", fields: [organizationId, reversalOfId], references: [organizationId, id], onDelete: Restrict)
+
+  reversals StockMovement[] @relation("StockMovementReversal")
+
+  @@unique([organizationId, id])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, reversalOfId])
+  @@index([organizationId, productId, createdAt])
+  @@index([organizationId, warehouseId, createdAt])
+  @@index([organizationId, membershipId, createdAt])
+  @@index([organizationId, referenceType, referenceId])
+  @@map("stock_movements")
 }
