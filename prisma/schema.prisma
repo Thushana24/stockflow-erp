@@ -21,6 +21,14 @@ enum OrganizationRole {
   SALES_STAFF
 }
 
+enum MeasurementType {
+  WEIGHT
+  VOLUME
+  COUNT
+  LENGTH
+  AREA
+}
+
 model Organization {
   id       String  @id @default(uuid()) @db.Uuid
   name     String  @db.VarChar(255)
@@ -34,6 +42,9 @@ model Organization {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   memberships Membership[]
+  warehouses  Warehouse[]
+  categories  Category[]
+  products    Product[]
 
   @@map("organizations")
 }
@@ -68,4 +79,95 @@ model Membership {
   @@unique([userId, organizationId])
   @@index([organizationId])
   @@map("memberships")
+}
+
+model Warehouse {
+  id             String  @id @default(uuid()) @db.Uuid
+  organizationId String  @map("organization_id") @db.Uuid
+  name           String
+  code           String
+  address        String  @db.Text
+  isActive       Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, code])
+  @@unique([organizationId, id])
+  @@map("warehouses")
+}
+
+model Category {
+  id             String  @id @default(uuid()) @db.Uuid
+  organizationId String  @map("organization_id") @db.Uuid
+  parentId       String? @map("parent_id") @db.Uuid
+
+  name        String
+  description String? @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  parent Category? @relation("CategoryHierarchy", fields: [organizationId, parentId], references: [organizationId, id], onDelete: Restrict)
+
+  children Category[] @relation("CategoryHierarchy")
+
+  products Product[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@index([organizationId, parentId])
+  @@map("categories")
+}
+
+model UnitOfMeasurement {
+  id              String          @id @default(uuid()) @db.Uuid
+  code            String          @unique @db.VarChar(20)
+  name            String          @db.VarChar(100)
+  symbol          String          @db.VarChar(20)
+  measurementType MeasurementType @map("measurement_type")
+  isActive        Boolean         @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  products Product[]
+
+  @@map("units_of_measurement")
+}
+
+model Product {
+  id             String @id @default(uuid()) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  categoryId     String @map("category_id") @db.Uuid
+  unitId         String @map("unit_id") @db.Uuid
+
+  sku         String  @db.VarChar(100)
+  name        String  @db.VarChar(255)
+  description String? @db.Text
+
+  costPrice    Decimal @map("cost_price") @db.Decimal(12, 2)
+  sellingPrice Decimal @map("selling_price") @db.Decimal(12, 2)
+
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId],references: [id],onDelete: Cascade)
+
+  category Category @relation(fields: [organizationId, categoryId],references:[organizationId, id],onDelete: Restrict)
+
+  unit UnitOfMeasurement @relation(fields: [unitId],references: [id],onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, sku])
+  @@index([organizationId])
+  @@index([organizationId, categoryId])
+  @@index([organizationId, name])
+  @@index([unitId])
+  @@map("products")
 }
