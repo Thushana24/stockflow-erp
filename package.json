@@ -14,8 +14,10 @@
     "test:integration": "node --env-file=.env.test ./node_modules/vitest/vitest.mjs run --config vitest.integration.config.mts"
   },
   "dependencies": {
+    "@better-auth/prisma-adapter": "^1.7.32",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "better-auth": "^1.7.32",
     "dotenv": "^18.0.10",
     "next": "16.5.3",
     "pg": "^8.23.1",
@@ -42,6 +44,7 @@
   "overrides": {
     "@prisma/config": {
       "effect": "3.22.1"
-    }
+    },
+    "mysql2": "^3.25.0"
   }
 }

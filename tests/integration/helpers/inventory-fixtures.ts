@@ -31,7 +31,6 @@ export async function createInventoryFixture() {
       data: {
         name: "Integration Test User",
         email: `integration-user-${suffix}@example.test`,
-        passwordHash: "integration-test-password-hash",
       },
     });
 
