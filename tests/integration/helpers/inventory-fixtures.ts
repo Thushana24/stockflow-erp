@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { prisma } from "../../../src/lib/prisma";
-import type { InventoryOperationInput } from "../../../src/modules/inventory/inventory.types";
+import { InventoryOperationInput } from "@/features/inventory/inventory.types";
 
 export async function createInventoryFixture() {
   const suffix = randomUUID();
