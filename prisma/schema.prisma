@@ -21,6 +21,13 @@ enum OrganizationRole {
   SALES_STAFF
 }
 
+enum RegistrationStatus {
+  PENDING
+  USER_CREATED
+  ORGANIZATION_CREATED
+  VERIFICATION_EMAIL_REQUESTED
+}
+
 enum MeasurementType {
   WEIGHT
   VOLUME
@@ -49,6 +56,8 @@ model Organization {
   country  String  @db.VarChar(100)
   currency String  @db.Char(3)
 
+  registrationAttempt RegistrationAttempt?
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -61,12 +70,15 @@ model Organization {
 
   @@map("organizations")
 }
+
 model User {
   id            String  @id @default(uuid()) @db.Uuid
   name          String  @db.VarChar(255)
   email         String  @unique @db.VarChar(255)
   emailVerified Boolean @default(false) @map("email_verified")
   image         String? @db.Text
+
+  registrationAttempt RegistrationAttempt?
 
   isActive Boolean @default(true) @map("is_active")
 
@@ -81,15 +93,15 @@ model User {
 }
 
 model Account {
-  id        String @id @default(uuid()) @db.Uuid
-  accountId String @map("account_id")
+  id         String @id @default(uuid()) @db.Uuid
+  accountId  String @map("account_id")
   providerId String @map("provider_id")
 
   userId String @map("user_id") @db.Uuid
 
-  accessToken           String? @map("access_token") @db.Text
-  refreshToken          String? @map("refresh_token") @db.Text
-  idToken               String? @map("id_token") @db.Text
+  accessToken           String?   @map("access_token") @db.Text
+  refreshToken          String?   @map("refresh_token") @db.Text
+  idToken               String?   @map("id_token") @db.Text
   accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
   refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
 
@@ -124,6 +136,7 @@ model Session {
   @@index([expiresAt])
   @@map("sessions")
 }
+
 model Membership {
   id             String           @id @default(uuid()) @db.Uuid
   userId         String           @map("user_id") @db.Uuid
@@ -157,6 +170,7 @@ model Verification {
   @@index([identifier])
   @@map("verifications")
 }
+
 model Warehouse {
   id             String  @id @default(uuid()) @db.Uuid
   organizationId String  @map("organization_id") @db.Uuid
@@ -316,4 +330,28 @@ model StockMovement {
   @@index([organizationId, membershipId, createdAt])
   @@index([organizationId, referenceType, referenceId])
   @@map("stock_movements")
+}
+
+model RegistrationAttempt {
+  id               String             @id @default(uuid()) @db.Uuid
+  email            String             @unique @db.VarChar(254)
+  organizationName String             @map("organization_name") @db.VarChar(255)
+  status           RegistrationStatus @default(PENDING)
+
+  userId         String? @unique @map("user_id") @db.Uuid
+  organizationId String? @unique @map("organization_id") @db.Uuid
+
+  processingToken String?   @map("processing_token") @db.Uuid
+  lockedUntil     DateTime? @map("locked_until")
+
+  lastErrorCode String? @map("last_error_code") @db.VarChar(100)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("registration_attempts")
 }

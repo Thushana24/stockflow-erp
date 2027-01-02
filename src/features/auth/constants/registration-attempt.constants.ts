@@ -1,0 +1,1 @@
+export const REGISTRATION_LEASE_DURATION_MS = 5 * 60 * 1000;

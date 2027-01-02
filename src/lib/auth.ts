@@ -14,6 +14,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    autoSignIn: false,
     revokeSessionsOnPasswordReset: true,
 
     sendResetPassword: async ({ user, token }) => {
@@ -42,10 +43,11 @@ export const auth = betterAuth({
   },
 
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: false,
     sendOnSignIn: true,
 
     sendVerificationEmail: async ({ user, url }) => {
+      console.log("[AUTH] Verification callback started:", user.email);
       await sendEmail({
         to: user.email,
         subject: "Verify your StockFlow ERP email address",
@@ -56,6 +58,7 @@ export const auth = betterAuth({
           <p><a href="${url}">Verify email address</a></p>
         `,
       });
+      console.log("[AUTH] Verification email sent successfully");
     },
   },
 
@@ -78,6 +81,42 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    user: {
+      create: {
+        before: async (user, context) => {
+          const headers = context?.headers;
+
+          if (!headers) {
+            return false;
+          }
+
+          const requestHeaders = new Headers(headers);
+
+          const attemptId = requestHeaders.get("x-stockflow-registration-attempt-id");
+
+          const processingToken = requestHeaders.get("x-stockflow-registration-processing-token");
+
+          if (!attemptId || !processingToken) {
+            return false;
+          }
+
+          const attempts = await prisma.$queryRaw<{ id: string }[]>`
+            SELECT id
+            FROM registration_attempts
+            WHERE
+              id = ${attemptId}::uuid
+              AND processing_token = ${processingToken}::uuid
+              AND email = ${user.email.trim().toLowerCase()}
+              AND status = 'PENDING'::"RegistrationStatus"
+              AND locked_until > CURRENT_TIMESTAMP
+            LIMIT 1
+          `;
+
+          return attempts.length === 1;
+        },
+      },
+    },
+
     session: {
       create: {
         before: async (session) => {
